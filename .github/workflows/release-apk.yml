@@ -61,10 +61,37 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
+          TARGET="${GITHUB_WORKSPACE}/app/google-services.json"
           if [[ -n "$GOOGLE_SERVICES_JSON_BASE64" ]]; then
-            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > "${GITHUB_WORKSPACE}/app/google-services.json"
-            echo "Restored app/google-services.json from GitHub Secret."
-          elif [[ -f "${GITHUB_WORKSPACE}/app/google-services.json" ]]; then
+            python3 - "$TARGET" << 'PYEOF'
+          import base64, json, os, re, sys
+          target = sys.argv[1]
+          raw = os.environ["GOOGLE_SERVICES_JSON_BASE64"].strip()
+          if raw.startswith("{"):
+              content = raw
+              print("Detected raw JSON secret for app/google-services.json.")
+          else:
+              compact = re.sub(r"\s+", "", raw)
+              pad = (-len(compact)) % 4
+              try:
+                  content = base64.b64decode(compact + ("=" * pad)).decode("utf-8").strip()
+                  print("Decoded base64 secret for app/google-services.json.")
+              except Exception as exc:
+                  print(f"::error::GOOGLE_SERVICES_JSON_BASE64 could not be decoded as base64 or raw JSON ({exc}). Paste the raw contents of app/google-services.json or its valid base64 encoding.")
+                  sys.exit(1)
+          try:
+              data = json.loads(content)
+          except Exception as exc:
+              print(f"::error::Decoded GOOGLE_SERVICES_JSON_BASE64 is not valid JSON ({exc}).")
+              sys.exit(1)
+          if "project_info" not in data:
+              print("::error::GOOGLE_SERVICES_JSON_BASE64 JSON is missing 'project_info'. Please provide a valid Android google-services.json file.")
+              sys.exit(1)
+          with open(target, "w", encoding="utf-8") as f:
+              f.write(content + "\n")
+          print("Validated and wrote app/google-services.json successfully.")
+          PYEOF
+          elif [[ -f "$TARGET" ]]; then
             echo "Using repository app/google-services.json."
           else
             echo "::warning::app/google-services.json is missing. Add GOOGLE_SERVICES_JSON_BASE64 secret to enable Firebase & Google Sign-In inside the released APK."
@@ -98,7 +125,7 @@ jobs:
           fi
 
           if [[ "$SELECTED" == "release" ]]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "${GITHUB_WORKSPACE}/my-upload-key.jks"
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "${GITHUB_WORKSPACE}/my-upload-key.jks"
             echo "variant=release" >> "$GITHUB_OUTPUT"
             echo "apk_path=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
           else
