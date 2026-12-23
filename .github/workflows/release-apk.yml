@@ -136,11 +136,14 @@ jobs:
           if [[ -z "$TAG" && "${{ github.ref_type }}" == "tag" ]]; then
             TAG="${{ github.ref_name }}"
           fi
-          SAFE_TAG="${TAG:-latest}"
-          OUT_NAME="MeshMDM-${SAFE_TAG}-${VARIANT}.apk"
+          if [[ -z "$TAG" ]]; then
+            TAG="latest"
+          fi
+          OUT_NAME="MeshMDM-${TAG}-${VARIANT}.apk"
           mkdir -p dist
           cp "$SRC" "dist/${OUT_NAME}"
           echo "apk_file=dist/${OUT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${OUT_NAME}" >> "$GITHUB_OUTPUT"
           echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
@@ -150,14 +153,35 @@ jobs:
           path: ${{ steps.package.outputs.apk_file }}
           retention-days: 30
 
+      - name: Update rolling latest tag
+        if: steps.package.outputs.release_tag == 'latest'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f latest "${{ github.sha }}"
+          git push origin refs/tags/latest --force
+
       - name: Publish GitHub Release
-        if: steps.package.outputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.package.outputs.release_tag }}
-          name: "MeshMDM ${{ steps.package.outputs.release_tag }}"
+          name: "MeshMDM (${{ steps.package.outputs.release_tag }})"
+          make_latest: true
           generate_release_notes: true
           files: ${{ steps.package.outputs.apk_file }}
+
+      - name: Add direct APK download link to summary
+        run: |
+          TAG="${{ steps.package.outputs.release_tag }}"
+          APK="${{ steps.package.outputs.apk_name }}"
+          URL="https://github.com/${{ github.repository }}/releases/tag/${TAG}"
+          {
+            echo "### MeshMDM APK Ready"
+            echo ""
+            echo "- **File:** \`${APK}\`"
+            echo "- **Variant:** \`${{ steps.signing.outputs.variant }}\`"
+            echo "- **Download on GitHub Releases:** [${URL}](${URL})"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Clean up decoded keystores and secrets
         if: always()
