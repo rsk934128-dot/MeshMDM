@@ -792,6 +792,11 @@ fun PoliciesScreen(
             }
         }
 
+        // Official Android Enterprise Device Owner QR Provisioning Card
+        item {
+            DeviceOwnerQrCard(onCopiedNotice = onCopiedNotice)
+        }
+
         // Telemetry Heartbeat Interval Card
         item {
             Surface(

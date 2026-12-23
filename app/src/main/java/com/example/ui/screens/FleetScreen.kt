@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.BatteryStd
 import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.SignalCellularAlt
@@ -34,12 +37,18 @@ import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +69,9 @@ import com.example.data.EnrollmentStatus
 import com.example.data.NetworkType
 import com.example.data.RemoteCommand
 import com.example.data.UiState
+import com.example.mesh.CryptoSelfTestReport
+import com.example.mesh.MeshRuntimeState
+import com.example.mesh.TrustedPeer
 import com.example.ui.components.ActiveRingBanner
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.EnrollmentBadge
@@ -80,7 +92,20 @@ fun FleetScreen(
     isAlertActive: Boolean,
     onStopAlert: () -> Unit,
     onEnrollOrSync: (Boolean) -> Unit,
-    onDeviceSelected: (DeviceRecord) -> Unit
+    onDeviceSelected: (DeviceRecord) -> Unit,
+    localMeshFingerprint: String = "",
+    meshState: MeshRuntimeState = MeshRuntimeState(),
+    trustedPeers: List<TrustedPeer> = emptyList(),
+    selfTestReport: CryptoSelfTestReport? = null,
+    pairingToken: String = "",
+    onToggleMeshRelay: (Boolean) -> Unit = {},
+    onRunMeshSelfTest: () -> Unit = {},
+    onRotateMeshKey: () -> Unit = {},
+    onImportPairingToken: (String) -> Result<TrustedPeer> = { Result.failure(IllegalStateException("Mesh unavailable")) },
+    onRevokePeer: (String) -> Unit = {},
+    onBroadcastMeshBeacon: () -> Unit = {},
+    onFlushMeshOutbox: () -> Unit = {},
+    onNotice: (String) -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     val mesh = LocalMeshColors.current
@@ -92,6 +117,11 @@ fun FleetScreen(
         devices.map { it.batteryPercent }.average().toInt()
     } else 0
     val thisDeviceExists = devices.any { it.id == thisDeviceId }
+
+    var activeSection by remember { mutableIntStateOf(0) }
+    BackHandler(enabled = activeSection != 0) {
+        activeSection = 0
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -106,6 +136,64 @@ fun FleetScreen(
                 )
             }
         }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = activeSection == 0,
+                    onClick = { activeSection = 0 },
+                    leadingIcon = { Icon(Icons.Outlined.Devices, null, modifier = Modifier.size(18.dp)) },
+                    label = { Text(strings.fleetViewList, maxLines = 1) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("fleet_mode_list")
+                )
+                FilterChip(
+                    selected = activeSection == 1,
+                    onClick = { activeSection = 1 },
+                    leadingIcon = { Icon(Icons.Outlined.Hub, null, modifier = Modifier.size(18.dp)) },
+                    label = { Text(strings.fleetViewMesh, maxLines = 1) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = mesh.onlineContainer,
+                        selectedLabelColor = mesh.onOnlineContainer
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("fleet_mode_mesh")
+                )
+            }
+        }
+
+        if (activeSection == 1) {
+            item {
+                MeshHubContent(
+                    devices = devices,
+                    thisDeviceId = thisDeviceId,
+                    localFingerprint = localMeshFingerprint,
+                    meshState = meshState,
+                    trustedPeers = trustedPeers,
+                    selfTestReport = selfTestReport,
+                    pairingToken = pairingToken,
+                    onToggleRelay = onToggleMeshRelay,
+                    onRunSelfTest = onRunMeshSelfTest,
+                    onRotateMeshKey = onRotateMeshKey,
+                    onImportPairingToken = onImportPairingToken,
+                    onRevokePeer = onRevokePeer,
+                    onBroadcastBeacon = onBroadcastMeshBeacon,
+                    onFlushOutbox = onFlushMeshOutbox,
+                    onNotice = onNotice
+                )
+            }
+        } else {
 
         item {
             HeroControlBanner(
@@ -178,6 +266,7 @@ fun FleetScreen(
                     }
                 }
             }
+        }
         }
     }
 }

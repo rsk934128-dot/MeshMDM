@@ -1094,6 +1094,32 @@ class MdmViewModel(
         }
     }
 
+    fun logMeshBridgeEvent(action: String, details: String, severity: AuditSeverity = AuditSeverity.INFO) {
+        viewModelScope.launch {
+            repository.appendAuditLog(
+                deviceId = thisDeviceId,
+                action = action,
+                severity = severity,
+                details = details
+            )
+        }
+    }
+
+    fun flushMeshOutboxToCloud(items: List<com.example.mesh.PendingBridgeItem>) {
+        if (items.isEmpty()) return
+        viewModelScope.launch {
+            items.forEach { item ->
+                repository.appendAuditLog(
+                    deviceId = thisDeviceId,
+                    action = item.action,
+                    severity = AuditSeverity.SUCCESS,
+                    details = "Bridge-synced: ${item.details}"
+                )
+            }
+            _snackbarEvents.tryEmit("Synced ${items.size} offline mesh event(s) to Cloud")
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         commandExecutor.stopLocatorAlert()

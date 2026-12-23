@@ -357,6 +357,52 @@ interface AppStrings {
     val biometricLockNowDesc: String
     val biometricEnableSuccess: String
     val biometricNotEnrolledMsg: String
+    val fleetViewList: String
+    val fleetViewMesh: String
+    val meshHeroTitle: String
+    val meshHeroSubtitle: String
+    val meshGatewayOnline: String
+    val meshGatewayOffline: String
+    val meshRelayStart: String
+    val meshRelayStop: String
+    val meshKpiTrusted: String
+    val meshKpiRelayed: String
+    val meshKpiOutbox: String
+    val meshKpiDropped: String
+    val meshTopologyTitle: String
+    val meshTopologyHint: String
+    val meshCloudCoreLabel: String
+    val meshE2eeTitle: String
+    val meshE2eeBody: String
+    val meshRunSelfTest: String
+    val meshRotateKey: String
+    val meshSelfTestPassed: String
+    val meshSelfTestFailed: String
+    val meshPairingTitle: String
+    val meshPairingBody: String
+    val meshGenerateQr: String
+    val meshImportTokenHint: String
+    val meshPairNodeButton: String
+    val meshTrustedPeersTitle: String
+    val meshNoTrustedPeers: String
+    val meshRevokePeer: String
+    val meshBridgeTitle: String
+    val meshBridgeBody: String
+    val meshSendBeaconButton: String
+    val meshFlushOutboxButton: String
+    val meshPacketLogTitle: String
+    val meshNoPacketsYet: String
+    val doQrCardTitle: String
+    val doQrCardBody: String
+    val doQrUrlLabel: String
+    val doQrWifiSsidLabel: String
+    val doQrWifiPassLabel: String
+    val doQrSkipEncLabel: String
+    val doQrLeaveAppsLabel: String
+    val doQrCopyJson: String
+    val doQrShareJson: String
+    val doQrChecksumLabel: String
+    val doQrScanHint: String
 }
 
 object EnglishStrings : AppStrings {
@@ -707,6 +753,52 @@ object EnglishStrings : AppStrings {
     override val biometricLockNowDesc = "Lock app with fingerprint"
     override val biometricEnableSuccess = "Fingerprint lock enabled"
     override val biometricNotEnrolledMsg = "Add a fingerprint or screen lock in Android Settings first."
+    override val fleetViewList = "Fleet List"
+    override val fleetViewMesh = "Mesh Hub"
+    override val meshHeroTitle = "Zero-Trust Mesh Relay"
+    override val meshHeroSubtitle = "AES-256-GCM · ECDSA P-256 · Offline LAN UDP (47891)"
+    override val meshGatewayOnline = "GATEWAY ONLINE"
+    override val meshGatewayOffline = "OFFLINE MESH"
+    override val meshRelayStart = "Start Relay"
+    override val meshRelayStop = "Stop Relay"
+    override val meshKpiTrusted = "Trusted"
+    override val meshKpiRelayed = "Hops"
+    override val meshKpiOutbox = "Outbox"
+    override val meshKpiDropped = "Dropped"
+    override val meshTopologyTitle = "Visual Mesh Topology"
+    override val meshTopologyHint = "Tap any node to inspect IP, E2EE trust, hop path & gateway role."
+    override val meshCloudCoreLabel = "Cloud Bridge"
+    override val meshE2eeTitle = "Zero-Trust E2EE Crypto"
+    override val meshE2eeBody = "Every mesh packet is encrypted with AES-256-GCM and signed with your AndroidKeyStore EC P-256 identity key."
+    override val meshRunSelfTest = "Run Tamper Test"
+    override val meshRotateKey = "Rotate Key"
+    override val meshSelfTestPassed = "E2EE & Tamper Defense PASSED"
+    override val meshSelfTestFailed = "Security self-test failed"
+    override val meshPairingTitle = "Trusted Peer Handshake"
+    override val meshPairingBody = "Share this signed pairing QR/token with another MeshMDM device to authorize encrypted peer-to-peer relay."
+    override val meshGenerateQr = "Show Pairing QR"
+    override val meshImportTokenHint = "Paste MESHMDM-PAIR-v1:… token"
+    override val meshPairNodeButton = "Trust & Pair Node"
+    override val meshTrustedPeersTitle = "Authorized Trusted Peers"
+    override val meshNoTrustedPeers = "No peers paired yet. Untrusted LAN packets are automatically dropped."
+    override val meshRevokePeer = "Revoke"
+    override val meshBridgeTitle = "Hybrid Cloud-to-Mesh Bridge"
+    override val meshBridgeBody = "Buffers offline events until validated internet returns, then flushes pending logs to Firestore and broadcasts policies."
+    override val meshSendBeaconButton = "Broadcast E2EE"
+    override val meshFlushOutboxButton = "Flush to Cloud"
+    override val meshPacketLogTitle = "Live Mesh Packet Feed"
+    override val meshNoPacketsYet = "Start LAN Relay or broadcast an E2EE beacon to inspect real packets."
+    override val doQrCardTitle = "Enterprise Device Owner QR"
+    override val doQrCardBody = "Tap 6 times on a factory-reset Android welcome screen and scan this official provisioning QR to grant Device Owner control."
+    override val doQrUrlLabel = "APK Download URL (HTTPS)"
+    override val doQrWifiSsidLabel = "Wi-Fi SSID (optional)"
+    override val doQrWifiPassLabel = "Wi-Fi Password (optional)"
+    override val doQrSkipEncLabel = "Skip encryption step"
+    override val doQrLeaveAppsLabel = "Keep all system apps"
+    override val doQrCopyJson = "Copy JSON"
+    override val doQrShareJson = "Share"
+    override val doQrChecksumLabel = "Signature Checksum (URL-Safe Base64 SHA-256)"
+    override val doQrScanHint = "Provisioning QR uses this APK's live signing certificate checksum."
 }
 
 object BengaliStrings : AppStrings {
@@ -1057,6 +1149,52 @@ object BengaliStrings : AppStrings {
     override val biometricLockNowDesc = "ফিঙ্গারপ্রিন্ট দিয়ে লক করুন"
     override val biometricEnableSuccess = "ফিঙ্গারপ্রিন্ট লক চালু হয়েছে"
     override val biometricNotEnrolledMsg = "প্রথমে ফোনের Settings থেকে ফিঙ্গারপ্রিন্ট বা স্ক্রিন লক সেট করুন।"
+    override val fleetViewList = "ডিভাইস লিস্ট"
+    override val fleetViewMesh = "মেশ হাব"
+    override val meshHeroTitle = "জিরো-ট্রাস্ট মেশ রিলে"
+    override val meshHeroSubtitle = "AES-256-GCM · ECDSA P-256 · অফলাইন LAN UDP (47891)"
+    override val meshGatewayOnline = "গেটওয়ে অনলাইন"
+    override val meshGatewayOffline = "অফলাইন মেশ"
+    override val meshRelayStart = "রিলে চালু"
+    override val meshRelayStop = "রিলে বন্ধ"
+    override val meshKpiTrusted = "ট্রাস্টেড"
+    override val meshKpiRelayed = "হপস"
+    override val meshKpiOutbox = "আউটবক্স"
+    override val meshKpiDropped = "ড্রপড"
+    override val meshTopologyTitle = "ভিজ্যুয়াল মেশ টপোলজি"
+    override val meshTopologyHint = "IP, E2EE ট্রাস্ট, হপ পথ ও গেটওয়ে অবস্থা দেখতে যেকোনো নোডে ট্যাপ করুন।"
+    override val meshCloudCoreLabel = "ক্লাউড ব্রিজ"
+    override val meshE2eeTitle = "জিরো-ট্রাস্ট E2EE সিকিউরিটি"
+    override val meshE2eeBody = "প্রতিটি মেশ প্যাকেট AES-256-GCM এনক্রিপ্টেড এবং AndroidKeyStore EC P-256 কী দিয়ে স্বাক্ষরিত থাকে।"
+    override val meshRunSelfTest = "ট্যাম্পার টেস্ট"
+    override val meshRotateKey = "কী বদলান"
+    override val meshSelfTestPassed = "E2EE ও ট্যাম্পার প্রতিরক্ষা সফল"
+    override val meshSelfTestFailed = "সিকিউরিটি সেলফ-টেস্ট ব্যর্থ"
+    override val meshPairingTitle = "ট্রাস্টেড পিয়ার পেয়ারিং"
+    override val meshPairingBody = "এনক্রিপ্টেড মেশ রিলে অনুমোদন করতে এই সাইনড QR বা টোকেন অন্য MeshMDM ফোনে শেয়ার করুন।"
+    override val meshGenerateQr = "পেয়ারিং QR দেখান"
+    override val meshImportTokenHint = "MESHMDM-PAIR-v1:… টোকেন পেস্ট করুন"
+    override val meshPairNodeButton = "ট্রাস্ট ও পেয়ার করুন"
+    override val meshTrustedPeersTitle = "অনুমোদিত ট্রাস্টেড পিয়ার"
+    override val meshNoTrustedPeers = "এখনও কোনো পিয়ার পেয়ার হয়নি। অপরিচিত LAN প্যাকেট স্বয়ংক্রিয়ভাবে বাতিল হবে।"
+    override val meshRevokePeer = "বাতিল"
+    override val meshBridgeTitle = "হাইব্রিড ক্লাউড-টু-মেশ ব্রিজ"
+    override val meshBridgeBody = "অফলাইন লগ লোকাল আউটবক্সে জমা থাকে এবং ইন্টারনেট এলেই Firestore-এ সিঙ্ক হয়।"
+    override val meshSendBeaconButton = "E2EE ব্রডকাস্ট"
+    override val meshFlushOutboxButton = "ক্লাউডে সিঙ্ক"
+    override val meshPacketLogTitle = "লাইভ মেশ প্যাকেট ফিড"
+    override val meshNoPacketsYet = "আসল প্যাকেট দেখতে LAN রিলে চালু করুন বা E2EE ব্রডকাস্ট পাঠান।"
+    override val doQrCardTitle = "এন্টারপ্রাইজ Device Owner QR"
+    override val doQrCardBody = "ফ্যাক্টরি রিসেট করা ফোনের ওয়েলকাম স্ক্রিনে ৬ বার ট্যাপ করে এই অফিসিয়াল QR স্ক্যান করুন।"
+    override val doQrUrlLabel = "APK ডাউনলোড URL (HTTPS)"
+    override val doQrWifiSsidLabel = "Wi-Fi SSID (ঐচ্ছিক)"
+    override val doQrWifiPassLabel = "Wi-Fi পাসওয়ার্ড (ঐচ্ছিক)"
+    override val doQrSkipEncLabel = "এনক্রিপশন ধাপ স্কিপ করুন"
+    override val doQrLeaveAppsLabel = "সব সিস্টেম অ্যাপ রাখুন"
+    override val doQrCopyJson = "JSON কপি"
+    override val doQrShareJson = "শেয়ার"
+    override val doQrChecksumLabel = "সিগনেচার চেকসাম (URL-Safe Base64 SHA-256)"
+    override val doQrScanHint = "এই QR-এ বর্তমান APK-এর আসল সাইনিং সার্টিফিকেট চেকসাম ব্যবহৃত হয়েছে।"
 }
 
 val LocalAppStrings = staticCompositionLocalOf<AppStrings> { EnglishStrings }

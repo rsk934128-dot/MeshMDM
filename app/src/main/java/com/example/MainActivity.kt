@@ -100,6 +100,10 @@ import com.example.mdm.RemoteCommandExecutor
 import com.example.mdm.ReportExporter
 import com.example.mdm.ReportScope
 import com.example.mdm.UsageStatsCollector
+import com.example.mesh.CryptoSelfTestReport
+import com.example.mesh.MeshCryptoEngine
+import com.example.mesh.MeshLanTransport
+import com.example.mesh.TrustedPeerStore
 import com.example.ui.MdmViewModel
 import com.example.ui.components.ExportReportDialog
 import com.example.ui.i18n.AppLanguage
@@ -320,6 +324,32 @@ private fun AuthenticatedMdmConsole(
     val hasNotificationPerm by viewModel.hasNotificationPerm.collectAsStateWithLifecycle()
     val selectedHeartbeatSec by viewModel.selectedHeartbeatSec.collectAsStateWithLifecycle()
     val pendingWipePrompt by viewModel.pendingWipePrompt.collectAsStateWithLifecycle()
+
+    val localDeviceLabel = remember {
+        "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim().ifBlank { "MeshMDM Node" }
+    }
+    val meshCrypto = remember(context) { MeshCryptoEngine(context) }
+    val trustedPeerStore = remember(context, meshCrypto) { TrustedPeerStore(context, meshCrypto) }
+    val meshTransport = remember(context, meshCrypto, trustedPeerStore, viewModel.thisDeviceId) {
+        MeshLanTransport(
+            context = context,
+            crypto = meshCrypto,
+            peerStore = trustedPeerStore,
+            localNodeId = viewModel.thisDeviceId,
+            localDeviceName = localDeviceLabel
+        )
+    }
+    val meshState by meshTransport.state.collectAsStateWithLifecycle()
+    var localMeshFingerprint by remember { mutableStateOf(meshCrypto.getLocalFingerprint()) }
+    var trustedPeers by remember { mutableStateOf(trustedPeerStore.listPeers()) }
+    var selfTestReport by remember { mutableStateOf<CryptoSelfTestReport?>(null) }
+    var pairingToken by remember {
+        mutableStateOf(trustedPeerStore.generatePairingToken(viewModel.thisDeviceId, localDeviceLabel))
+    }
+
+    DisposableEffect(meshTransport) {
+        onDispose { meshTransport.stopRelay() }
+    }
 
     var activeTab by remember { mutableStateOf(MdmTab.FLEET) }
     var inspectedDevice by remember { mutableStateOf<DeviceRecord?>(null) }
@@ -622,7 +652,77 @@ private fun AuthenticatedMdmConsole(
                                 isAlertActive = isAlertActive,
                                 onStopAlert = viewModel::stopLocatorAlert,
                                 onEnrollOrSync = viewModel::enrollOrSyncThisDevice,
-                                onDeviceSelected = { inspectedDevice = it }
+                                onDeviceSelected = { inspectedDevice = it },
+                                localMeshFingerprint = localMeshFingerprint,
+                                meshState = meshState,
+                                trustedPeers = trustedPeers,
+                                selfTestReport = selfTestReport,
+                                pairingToken = pairingToken,
+                                onToggleMeshRelay = { enable ->
+                                    if (enable) meshTransport.startRelay() else meshTransport.stopRelay()
+                                    viewModel.logMeshBridgeEvent(
+                                        action = if (enable) "MESH_RELAY_STARTED" else "MESH_RELAY_STOPPED",
+                                        details = "LAN UDP port ${MeshLanTransport.MESH_PORT} relay ${if (enable) "active" else "stopped"}"
+                                    )
+                                },
+                                onRunMeshSelfTest = {
+                                    val report = meshCrypto.runSecuritySelfTest(viewModel.thisDeviceId, localDeviceLabel)
+                                    selfTestReport = report
+                                    localMeshFingerprint = report.localFingerprint
+                                    viewModel.logMeshBridgeEvent(
+                                        action = "MESH_E2EE_SELFTEST",
+                                        details = "Passed=${report.passed}, TamperBlocked=${report.tamperRejected}, Latency=${report.latencyMs}ms",
+                                        severity = if (report.passed) com.example.data.AuditSeverity.SUCCESS else com.example.data.AuditSeverity.WARNING
+                                    )
+                                },
+                                onRotateMeshKey = {
+                                    meshCrypto.rotateMeshGroupKey()
+                                    pairingToken = trustedPeerStore.generatePairingToken(viewModel.thisDeviceId, localDeviceLabel)
+                                    scope.launch { snackbarHostState.showSnackbar("AES-256 mesh session key rotated") }
+                                    viewModel.logMeshBridgeEvent(
+                                        action = "MESH_KEY_ROTATED",
+                                        details = "Rotated 256-bit AES-GCM group session key"
+                                    )
+                                },
+                                onImportPairingToken = { raw ->
+                                    trustedPeerStore.importPairingToken(raw).onSuccess { peer ->
+                                        trustedPeers = trustedPeerStore.listPeers()
+                                        pairingToken = trustedPeerStore.generatePairingToken(viewModel.thisDeviceId, localDeviceLabel)
+                                        viewModel.logMeshBridgeEvent(
+                                            action = "MESH_PEER_PAIRED",
+                                            details = "Trusted peer ${peer.deviceName} (${peer.fingerprint})",
+                                            severity = com.example.data.AuditSeverity.SUCCESS
+                                        )
+                                    }
+                                },
+                                onRevokePeer = { nodeId ->
+                                    trustedPeerStore.removePeer(nodeId)
+                                    trustedPeers = trustedPeerStore.listPeers()
+                                    viewModel.logMeshBridgeEvent(
+                                        action = "MESH_PEER_REVOKED",
+                                        details = "Revoked mesh trust for $nodeId",
+                                        severity = com.example.data.AuditSeverity.WARNING
+                                    )
+                                    scope.launch { snackbarHostState.showSnackbar("Peer revoked") }
+                                },
+                                onBroadcastMeshBeacon = {
+                                    meshTransport.broadcastSignedPacketAsync(
+                                        packetType = "POLICY_SYNC",
+                                        payload = "{\"gw\":${meshTransport.isInternetValidated()},\"ts\":${System.currentTimeMillis()}}"
+                                    ) { ok ->
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                if (ok) "E2EE packet broadcast on LAN UDP :${MeshLanTransport.MESH_PORT}"
+                                                else "LAN unavailable — packet queued in Offline Outbox"
+                                            )
+                                        }
+                                    }
+                                },
+                                onFlushMeshOutbox = {
+                                    val items = meshTransport.drainOutboxForCloudFlush()
+                                    viewModel.flushMeshOutboxToCloud(items)
+                                },
+                                onNotice = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                             )
                             MdmTab.TELEMETRY -> TelemetryScreen(
                                 devicesState = devicesState,
