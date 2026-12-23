@@ -44,9 +44,18 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
 
-      - name: Ensure Gradle wrapper is executable
-        run: chmod +x ./gradlew
+      - name: Resolve Gradle command
+        id: gradle_bin
+        run: |
+          if [[ -f ./gradlew ]]; then
+            chmod +x ./gradlew
+            echo "cmd=./gradlew" >> "$GITHUB_OUTPUT"
+          else
+            echo "cmd=gradle" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Determine build variant and configure signing
         id: signing
@@ -95,7 +104,7 @@ jobs:
 
       - name: Build Debug APK
         if: steps.signing.outputs.variant == 'debug'
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: ${{ steps.gradle_bin.outputs.cmd }} :app:assembleDebug --no-daemon --stacktrace
 
       - name: Build Signed Release APK
         if: steps.signing.outputs.variant == 'release'
@@ -103,7 +112,7 @@ jobs:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+        run: ${{ steps.gradle_bin.outputs.cmd }} :app:assembleRelease --no-daemon --stacktrace
 
       - name: Copy APK with clean release name
         id: package
