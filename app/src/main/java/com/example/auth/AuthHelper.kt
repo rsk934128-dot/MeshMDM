@@ -41,6 +41,7 @@ fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
     scope: CoroutineScope,
+    serverClientId: String? = null,
     onAuthSuccess: () -> Unit,
     onUnauthenticated: () -> Unit
 ) {
@@ -52,10 +53,12 @@ fun attemptAutoSignIn(
         onUnauthenticated()
         return
     }
-    val clientId = resolveDefaultWebClientId(context) ?: run {
-        onUnauthenticated()
-        return
-    }
+    val clientId = serverClientId?.takeIf { it.isNotBlank() }
+        ?: resolveDefaultWebClientId(context)
+        ?: run {
+            onUnauthenticated()
+            return
+        }
     val googleIdOption = GetGoogleIdOption.Builder()
         .setFilterByAuthorizedAccounts(true)
         .setServerClientId(clientId)
@@ -86,6 +89,7 @@ fun onGoogleSignInClicked(
     context: Context,
     credentialManager: CredentialManager,
     scope: CoroutineScope,
+    serverClientId: String? = null,
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
     onAuthCancelled: () -> Unit
@@ -94,10 +98,12 @@ fun onGoogleSignInClicked(
         onAuthError("Unable to launch Google Sign-In without an Activity context")
         return
     }
-    val clientId = resolveDefaultWebClientId(context) ?: run {
-        onAuthError("Google Sign-In configuration missing: google-services.json not configured")
-        return
-    }
+    val clientId = serverClientId?.takeIf { it.isNotBlank() }
+        ?: resolveDefaultWebClientId(context)
+        ?: run {
+            onAuthError("Google Sign-In configuration missing: google-services.json not configured")
+            return
+        }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
     val request = GetCredentialRequest.Builder()
         .addCredentialOption(signInOption)
