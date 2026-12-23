@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -381,10 +382,24 @@ fun AuthScreen(
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(10.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             Text(
-                                                text = "SHA-1",
+                                                text = "PACKAGE",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = meshColors.textMuted
+                                            )
+                                            Text(
+                                                text = fingerprints.packageName,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = JetBrainsMonoFamily,
+                                                    fontSize = 11.sp
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = "SHA-1 (Required)",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
@@ -392,9 +407,25 @@ fun AuthScreen(
                                                 text = fingerprints.sha1,
                                                 style = MaterialTheme.typography.bodySmall.copy(
                                                     fontFamily = JetBrainsMonoFamily,
-                                                    fontSize = 11.sp
+                                                    fontSize = 10.5.sp,
+                                                    lineHeight = 15.sp
                                                 ),
                                                 color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = "SHA-256",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = meshColors.textMuted
+                                            )
+                                            Text(
+                                                text = fingerprints.sha256,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = JetBrainsMonoFamily,
+                                                    fontSize = 10.sp,
+                                                    lineHeight = 14.sp
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
@@ -407,6 +438,7 @@ fun AuthScreen(
                                                 clipboard.setText(AnnotatedString(fingerprints.sha1))
                                                 copiedNotice = "${strings.copiedSnackbar}: SHA-1"
                                             },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .testTag("copy_sha1_button")
@@ -417,13 +449,18 @@ fun AuthScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(Modifier.width(6.dp))
-                                            Text(strings.copySha1Button, maxLines = 1)
+                                            Text(
+                                                text = "SHA-1",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                maxLines = 1
+                                            )
                                         }
                                         OutlinedButton(
                                             onClick = {
                                                 clipboard.setText(AnnotatedString(fingerprints.sha256))
                                                 copiedNotice = "${strings.copiedSnackbar}: SHA-256"
                                             },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .testTag("copy_sha256_button")
@@ -434,7 +471,11 @@ fun AuthScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(Modifier.width(6.dp))
-                                            Text(strings.copySha256Button, maxLines = 1)
+                                            Text(
+                                                text = "SHA-256",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                maxLines = 1
+                                            )
                                         }
                                     }
                                     if (copiedNotice != null) {

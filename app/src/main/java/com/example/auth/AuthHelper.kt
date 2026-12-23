@@ -138,8 +138,7 @@ fun onGoogleSignInClicked(
         .addCredentialOption(signInOption)
         .build()
     scope.launch {
-        try {
-            val cred = credentialManager.getCredential(activity, request).credential
+        suspend fun completeFirebaseSignIn(cred: androidx.credentials.Credential) {
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
                 Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
@@ -155,6 +154,11 @@ fun onGoogleSignInClicked(
                     onAuthError("Unexpected credential type received")
                 }
             }
+        }
+
+        try {
+            val cred = credentialManager.getCredential(activity, request).credential
+            completeFirebaseSignIn(cred)
         } catch (e: NoCredentialException) {
             Log.w(TAG, "No Google credential available: ${e.message}", e)
             withContext(Dispatchers.Main) {
@@ -163,12 +167,44 @@ fun onGoogleSignInClicked(
         } catch (e: GetCredentialCancellationException) {
             Log.w(TAG, "Google Sign-In flow cancelled or rejected: ${e.message}", e)
             val detail = e.message?.takeIf { it.isNotBlank() }
-            val shaWarning = detail != null && (
-                detail.contains("DEVELOPER_ERROR", ignoreCase = true) ||
-                    detail.contains("28444") ||
+            val isReauthFailure = detail != null && (
+                detail.contains("reauth", ignoreCase = true) ||
                     detail.contains("16:") ||
-                    detail.contains("reauth", ignoreCase = true)
+                    detail.contains("[16]")
                 )
+            val shaWarning = isReauthFailure || (
+                detail != null && (
+                    detail.contains("DEVELOPER_ERROR", ignoreCase = true) ||
+                        detail.contains("28444")
+                    )
+                )
+
+            if (isReauthFailure) {
+                // Clear stale Credential Manager state and try the Google ID fallback once
+                try {
+                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                    val fallbackOption = GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(clientId)
+                        .setAutoSelectEnabled(false)
+                        .build()
+                    val fallbackRequest = GetCredentialRequest.Builder()
+                        .addCredentialOption(fallbackOption)
+                        .build()
+                    val fallbackCred = credentialManager.getCredential(activity, fallbackRequest).credential
+                    completeFirebaseSignIn(fallbackCred)
+                    return@launch
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (fallbackError: Exception) {
+                    Log.w(TAG, "Fallback Google ID sign-in also failed: ${fallbackError.message}", fallbackError)
+                    withContext(Dispatchers.Main) {
+                        onAuthError(formatSignInError(context, fallbackError))
+                    }
+                    return@launch
+                }
+            }
+
             withContext(Dispatchers.Main) {
                 if (shaWarning) {
                     onAuthError(formatSignInError(context, e))
