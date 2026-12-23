@@ -1,0 +1,270 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // DeviceRecord validation blueprint
+    function isValidDeviceRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 60 &&
+        data.osVersion is string && data.osVersion.size() >= 1 && data.osVersion.size() <= 40 &&
+        data.securityPatch is string && data.securityPatch.size() <= 40 &&
+        data.sdkInt is int && data.sdkInt >= 1 && data.sdkInt <= 100 &&
+        data.enrollmentStatus in ['ENROLLED', 'PERSONAL', 'RELEASED'] &&
+        data.adminActive is bool &&
+        data.deviceOwner is bool &&
+        data.batteryPercent is int && data.batteryPercent >= 0 && data.batteryPercent <= 100 &&
+        data.batteryCharging is bool &&
+        (data.batteryTempC is float || data.batteryTempC is int) && data.batteryTempC >= -20 && data.batteryTempC <= 100 &&
+        data.storageTotalMb is int && data.storageTotalMb >= 0 &&
+        data.storageFreeMb is int && data.storageFreeMb >= 0 &&
+        data.ramTotalMb is int && data.ramTotalMb >= 0 &&
+        data.ramFreeMb is int && data.ramFreeMb >= 0 &&
+        data.networkType in ['WIFI', 'CELLULAR', 'ETHERNET', 'OFFLINE'] &&
+        data.localIp is string && data.localIp.size() <= 64 &&
+        data.policyProfile in ['CORPORATE', 'STANDARD', 'PERSONAL'] &&
+        data.heartbeatIntervalSec is int && data.heartbeatIntervalSec >= 10 && data.heartbeatIntervalSec <= 3600 &&
+        (!('locationLabel' in data) || (data.locationLabel is string && data.locationLabel.size() <= 120)) &&
+        (!('remoteLocked' in data) || data.remoteLocked is bool) &&
+        (!('batteryHealth' in data) || data.batteryHealth in ['GOOD', 'OVERHEAT', 'DEAD', 'OVER_VOLTAGE', 'COLD', 'UNSPECIFIED_FAILURE', 'UNKNOWN']) &&
+        (!('passwordCompliant' in data) || data.passwordCompliant is bool) &&
+        (!('cameraDisabled' in data) || data.cameraDisabled is bool) &&
+        (!('encryptionStatus' in data) || data.encryptionStatus in ['ACTIVE', 'ACTIVE_PER_USER', 'ACTIVE_DEFAULT_KEY', 'ACTIVATING', 'INACTIVE', 'UNSUPPORTED', 'UNKNOWN']) &&
+        (!('complianceScore' in data) || (data.complianceScore is int && data.complianceScore >= 0 && data.complianceScore <= 100)) &&
+        (!('certificateFingerprint' in data) || (data.certificateFingerprint is string && data.certificateFingerprint.size() <= 128)) &&
+        (!('certificateStatus' in data) || data.certificateStatus in ['ACTIVE', 'REVOKED', 'NONE']) &&
+        (!('revocationReason' in data) || (data.revocationReason is string && data.revocationReason.size() <= 240)) &&
+        (!('profileWiped' in data) || data.profileWiped is bool) &&
+        (!('revokedAt' in data) || isValidTimestamp(data.revokedAt)) &&
+        (!('kioskModeEnabled' in data) || data.kioskModeEnabled is bool) &&
+        (!('kioskAllowedPackages' in data) || (data.kioskAllowedPackages is list && data.kioskAllowedPackages.size() <= 50)) &&
+        (!('restrictSettingsChanges' in data) || data.restrictSettingsChanges is bool) &&
+        (!('restrictFactoryReset' in data) || data.restrictFactoryReset is bool) &&
+        (!('restrictDebugging' in data) || data.restrictDebugging is bool) &&
+        (!('restrictUnknownSources' in data) || data.restrictUnknownSources is bool) &&
+        (!('screenTimeLimitMin' in data) || (data.screenTimeLimitMin is int && data.screenTimeLimitMin >= 0 && data.screenTimeLimitMin <= 1440)) &&
+        (!('dailyScreenTimeMin' in data) || (data.dailyScreenTimeMin is int && data.dailyScreenTimeMin >= 0 && data.dailyScreenTimeMin <= 14400)) &&
+        (!('topUsedAppLabel' in data) || (data.topUsedAppLabel is string && data.topUsedAppLabel.size() <= 80)) &&
+        (!('topUsedAppMin' in data) || (data.topUsedAppMin is int && data.topUsedAppMin >= 0 && data.topUsedAppMin <= 14400)) &&
+        (!('lastLat' in data) || ((data.lastLat is float || data.lastLat is int) && data.lastLat >= -90 && data.lastLat <= 90)) &&
+        (!('lastLng' in data) || ((data.lastLng is float || data.lastLng is int) && data.lastLng >= -180 && data.lastLng <= 180)) &&
+        (!('geoFenceStatus' in data) || data.geoFenceStatus in ['INSIDE', 'BREACHED', 'UNKNOWN']) &&
+        (!('geoFenceZoneName' in data) || (data.geoFenceZoneName is string && data.geoFenceZoneName.size() <= 60)) &&
+        (!('lastGeoCheckAt' in data) || isValidTimestamp(data.lastGeoCheckAt));
+    }
+
+    // RemoteCommand validation blueprint
+    function isValidRemoteCommand(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidId(data.deviceId) &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 60 &&
+        data.commandType in ['SYNC_TELEMETRY', 'NOTIFY', 'RING', 'LOCK', 'UNLOCK', 'REBOOT', 'FACTORY_WIPE', 'RELEASE_POLICY', 'REVOKE_CERT', 'UNENROLL'] &&
+        data.payloadMessage is string && data.payloadMessage.size() <= 240 &&
+        data.status in ['PENDING', 'EXECUTED', 'FAILED', 'REQUIRES_ADMIN'] &&
+        data.resultNote is string && data.resultNote.size() <= 240;
+    }
+
+    // AuditLog validation blueprint
+    function isValidAuditLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.deviceId is string && data.deviceId.size() <= 128 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.severity in ['INFO', 'SUCCESS', 'WARNING', 'CRITICAL'] &&
+        data.details is string && data.details.size() <= 300;
+    }
+
+    // GeoFenceZone validation blueprint
+    function isValidGeoFenceZone(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        (data.centerLat is float || data.centerLat is int) && data.centerLat >= -90 && data.centerLat <= 90 &&
+        (data.centerLng is float || data.centerLng is int) && data.centerLng >= -180 && data.centerLng <= 180 &&
+        data.radiusMeters is int && data.radiusMeters >= 50 && data.radiusMeters <= 50000 &&
+        data.enabled is bool &&
+        data.actionOnExit in ['ALERT_ONLY', 'AUTO_LOCK', 'NOTIFY_AND_LOCK'] &&
+        data.targetDeviceIds is list && data.targetDeviceIds.size() <= 50;
+    }
+
+    // User-scoped MDM device fleet
+    match /users/{userId}/devices/{deviceId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(deviceId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(deviceId) &&
+        incoming().keys().hasAll([
+          'userId', 'deviceName', 'model', 'manufacturer', 'osVersion',
+          'securityPatch', 'sdkInt', 'enrollmentStatus', 'adminActive',
+          'deviceOwner', 'batteryPercent', 'batteryCharging', 'batteryTempC',
+          'storageTotalMb', 'storageFreeMb', 'ramTotalMb', 'ramFreeMb',
+          'networkType', 'localIp', 'policyProfile', 'heartbeatIntervalSec',
+          'createdAt', 'updatedAt', 'lastSeenAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'deviceName', 'model', 'manufacturer', 'osVersion',
+          'securityPatch', 'sdkInt', 'enrollmentStatus', 'adminActive',
+          'deviceOwner', 'batteryPercent', 'batteryCharging', 'batteryTempC',
+          'storageTotalMb', 'storageFreeMb', 'ramTotalMb', 'ramFreeMb',
+          'networkType', 'localIp', 'policyProfile', 'heartbeatIntervalSec',
+          'locationLabel', 'remoteLocked', 'batteryHealth',
+          'passwordCompliant', 'cameraDisabled', 'encryptionStatus', 'complianceScore',
+          'certificateFingerprint', 'certificateStatus', 'revocationReason', 'profileWiped', 'revokedAt',
+          'kioskModeEnabled', 'kioskAllowedPackages', 'restrictSettingsChanges',
+          'restrictFactoryReset', 'restrictDebugging', 'restrictUnknownSources',
+          'screenTimeLimitMin', 'dailyScreenTimeMin', 'topUsedAppLabel', 'topUsedAppMin',
+          'lastLat', 'lastLng', 'geoFenceStatus', 'geoFenceZoneName', 'lastGeoCheckAt',
+          'createdAt', 'updatedAt', 'lastSeenAt'
+        ]) &&
+        isValidDeviceRecord(incoming(), userId) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidTimestamp(incoming().lastSeenAt);
+
+      allow update: if isOwner(userId) &&
+        isValidId(deviceId) &&
+        isValidDeviceRecord(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidTimestamp(incoming().lastSeenAt) &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'deviceName', 'model', 'manufacturer', 'osVersion',
+            'securityPatch', 'sdkInt', 'enrollmentStatus', 'adminActive',
+            'deviceOwner', 'batteryPercent', 'batteryCharging', 'batteryTempC',
+            'storageTotalMb', 'storageFreeMb', 'ramTotalMb', 'ramFreeMb',
+            'networkType', 'localIp', 'policyProfile', 'heartbeatIntervalSec',
+            'locationLabel', 'remoteLocked', 'batteryHealth',
+            'passwordCompliant', 'cameraDisabled', 'encryptionStatus', 'complianceScore',
+            'certificateFingerprint', 'certificateStatus', 'revocationReason', 'profileWiped', 'revokedAt',
+            'kioskModeEnabled', 'kioskAllowedPackages', 'restrictSettingsChanges',
+            'restrictFactoryReset', 'restrictDebugging', 'restrictUnknownSources',
+            'screenTimeLimitMin', 'dailyScreenTimeMin', 'topUsedAppLabel', 'topUsedAppMin',
+            'lastLat', 'lastLng', 'geoFenceStatus', 'geoFenceZoneName', 'lastGeoCheckAt',
+            'updatedAt', 'lastSeenAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(deviceId);
+    }
+
+    // User-scoped remote command queue
+    match /users/{userId}/commands/{commandId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(commandId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(commandId) &&
+        incoming().keys().hasAll([
+          'userId', 'deviceId', 'deviceName', 'commandType',
+          'payloadMessage', 'status', 'resultNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'deviceId', 'deviceName', 'commandType',
+          'payloadMessage', 'status', 'resultNote', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().status == 'PENDING' &&
+        isValidRemoteCommand(incoming(), userId) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+        isValidId(commandId) &&
+        isValidRemoteCommand(incoming(), userId) &&
+        existing().status == 'PENDING' &&
+        incoming().userId == existing().userId &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().commandType == existing().commandType &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resultNote', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(commandId);
+    }
+
+    // User-scoped append-only audit logs
+    match /users/{userId}/audit_logs/{logId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(logId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(logId) &&
+        incoming().keys().hasAll([
+          'userId', 'deviceId', 'action', 'severity', 'details', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'deviceId', 'action', 'severity', 'details', 'createdAt'
+        ]) &&
+        isValidAuditLog(incoming(), userId) &&
+        isValidTimestamp(incoming().createdAt);
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    // User-scoped geo-fence perimeter zones
+    match /users/{userId}/geofences/{zoneId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(zoneId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(zoneId) &&
+        incoming().keys().hasAll([
+          'userId', 'name', 'centerLat', 'centerLng', 'radiusMeters',
+          'enabled', 'actionOnExit', 'targetDeviceIds', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'name', 'centerLat', 'centerLng', 'radiusMeters',
+          'enabled', 'actionOnExit', 'targetDeviceIds', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidGeoFenceZone(incoming(), userId) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+        isValidId(zoneId) &&
+        isValidGeoFenceZone(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'centerLat', 'centerLng', 'radiusMeters',
+          'enabled', 'actionOnExit', 'targetDeviceIds', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(zoneId);
+    }
+  }
+}

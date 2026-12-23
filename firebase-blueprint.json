@@ -1,0 +1,434 @@
+{
+  "entities": {
+    "DeviceRecord": {
+      "title": "Managed Device Record",
+      "description": "Represents an enrolled or released Android device reporting telemetry and policy status to MeshMDM.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID managing this device."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Human-readable label for the managed device."
+        },
+        "model": {
+          "type": "string",
+          "description": "Hardware model reported by android.os.Build.MODEL."
+        },
+        "manufacturer": {
+          "type": "string",
+          "description": "Hardware manufacturer reported by android.os.Build.MANUFACTURER."
+        },
+        "osVersion": {
+          "type": "string",
+          "description": "Android OS release version."
+        },
+        "securityPatch": {
+          "type": "string",
+          "description": "Android security patch date string."
+        },
+        "sdkInt": {
+          "type": "integer",
+          "description": "Android API level integer."
+        },
+        "enrollmentStatus": {
+          "type": "string",
+          "enum": ["ENROLLED", "PERSONAL", "RELEASED"],
+          "description": "Current lifecycle state of MDM enrollment."
+        },
+        "adminActive": {
+          "type": "boolean",
+          "description": "Whether DevicePolicyManager admin receiver is active."
+        },
+        "deviceOwner": {
+          "type": "boolean",
+          "description": "Whether the app holds Android Enterprise Device Owner role."
+        },
+        "batteryPercent": {
+          "type": "integer",
+          "description": "Battery percentage from 0 to 100."
+        },
+        "batteryCharging": {
+          "type": "boolean",
+          "description": "Whether the device is currently charging."
+        },
+        "batteryTempC": {
+          "type": "number",
+          "description": "Battery temperature in Celsius."
+        },
+        "batteryHealth": {
+          "type": "string",
+          "enum": ["GOOD", "OVERHEAT", "DEAD", "OVER_VOLTAGE", "COLD", "UNSPECIFIED_FAILURE", "UNKNOWN"],
+          "description": "Real hardware battery health status reported by BatteryManager.EXTRA_HEALTH."
+        },
+        "storageTotalMb": {
+          "type": "integer",
+          "description": "Total internal data storage in megabytes."
+        },
+        "storageFreeMb": {
+          "type": "integer",
+          "description": "Free internal data storage in megabytes."
+        },
+        "ramTotalMb": {
+          "type": "integer",
+          "description": "Total RAM in megabytes."
+        },
+        "ramFreeMb": {
+          "type": "integer",
+          "description": "Available RAM in megabytes."
+        },
+        "networkType": {
+          "type": "string",
+          "enum": ["WIFI", "CELLULAR", "ETHERNET", "OFFLINE"],
+          "description": "Active network transport type."
+        },
+        "localIp": {
+          "type": "string",
+          "description": "Device local network IP address or empty when unavailable."
+        },
+        "policyProfile": {
+          "type": "string",
+          "enum": ["CORPORATE", "STANDARD", "PERSONAL"],
+          "description": "Assigned management policy profile."
+        },
+        "heartbeatIntervalSec": {
+          "type": "integer",
+          "description": "Telemetry refresh interval in seconds."
+        },
+        "locationLabel": {
+          "type": "string",
+          "description": "Optional foreground coarse location label when user grants consent."
+        },
+        "remoteLocked": {
+          "type": "boolean",
+          "description": "Indicates whether an MDM remote lock policy is currently active on the device."
+        },
+        "passwordCompliant": {
+          "type": "boolean",
+          "description": "Whether device lockscreen/password requirements are satisfied."
+        },
+        "cameraDisabled": {
+          "type": "boolean",
+          "description": "Whether camera access is disabled via DevicePolicyManager."
+        },
+        "encryptionStatus": {
+          "type": "string",
+          "enum": ["ACTIVE", "ACTIVE_PER_USER", "ACTIVE_DEFAULT_KEY", "ACTIVATING", "INACTIVE", "UNSUPPORTED", "UNKNOWN"],
+          "description": "Real hardware storage encryption status from DevicePolicyManager."
+        },
+        "complianceScore": {
+          "type": "integer",
+          "description": "Computed device policy compliance percentage (0-100)."
+        },
+        "certificateFingerprint": {
+          "type": "string",
+          "description": "SHA-256 public key fingerprint of the device's AndroidKeyStore enrollment credential."
+        },
+        "certificateStatus": {
+          "type": "string",
+          "enum": ["ACTIVE", "REVOKED", "NONE"],
+          "description": "Current lifecycle status of the device enrollment certificate."
+        },
+        "revocationReason": {
+          "type": "string",
+          "description": "Authorized reason recorded when revoking certificate or wiping MDM profile."
+        },
+        "profileWiped": {
+          "type": "boolean",
+          "description": "Whether the MDM profile and managed policies have been wiped."
+        },
+        "revokedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded when the device certificate was revoked."
+        },
+        "kioskModeEnabled": {
+          "type": "boolean",
+          "description": "Whether kiosk Lock Task policy is enabled for this device."
+        },
+        "kioskAllowedPackages": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Package names allowlisted to run during kiosk Lock Task mode."
+        },
+        "restrictSettingsChanges": {
+          "type": "boolean",
+          "description": "Whether settings modification restrictions (app controls, accounts, Wi-Fi) are enabled under MeshMDM Device Owner."
+        },
+        "restrictFactoryReset": {
+          "type": "boolean",
+          "description": "Whether DISALLOW_FACTORY_RESET is enabled under MeshMDM Device Owner."
+        },
+        "restrictDebugging": {
+          "type": "boolean",
+          "description": "Whether DISALLOW_DEBUGGING_FEATURES is enabled under MeshMDM Device Owner."
+        },
+        "restrictUnknownSources": {
+          "type": "boolean",
+          "description": "Whether DISALLOW_INSTALL_UNKNOWN_SOURCES is enabled under MeshMDM Device Owner."
+        },
+        "screenTimeLimitMin": {
+          "type": "integer",
+          "description": "Configured daily screen time limit in minutes (0 means unlimited)."
+        },
+        "dailyScreenTimeMin": {
+          "type": "integer",
+          "description": "Total foreground app screen time reported for today in minutes."
+        },
+        "topUsedAppLabel": {
+          "type": "string",
+          "description": "Name of the most used application reported for today."
+        },
+        "topUsedAppMin": {
+          "type": "integer",
+          "description": "Foreground usage duration in minutes for the top used application."
+        },
+        "lastLat": {
+          "type": "number",
+          "description": "Optional foreground latitude reported when location consent is granted."
+        },
+        "lastLng": {
+          "type": "number",
+          "description": "Optional foreground longitude reported when location consent is granted."
+        },
+        "geoFenceStatus": {
+          "type": "string",
+          "enum": ["INSIDE", "BREACHED", "UNKNOWN"],
+          "description": "Evaluated perimeter status against enabled geo-fence zones."
+        },
+        "geoFenceZoneName": {
+          "type": "string",
+          "description": "Name of the matched or breached geo-fence zone."
+        },
+        "lastGeoCheckAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last geo-fence evaluation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last telemetry check-in timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "deviceName",
+        "model",
+        "manufacturer",
+        "osVersion",
+        "securityPatch",
+        "sdkInt",
+        "enrollmentStatus",
+        "adminActive",
+        "deviceOwner",
+        "batteryPercent",
+        "batteryCharging",
+        "batteryTempC",
+        "storageTotalMb",
+        "storageFreeMb",
+        "ramTotalMb",
+        "ramFreeMb",
+        "networkType",
+        "localIp",
+        "policyProfile",
+        "heartbeatIntervalSec",
+        "createdAt",
+        "updatedAt",
+        "lastSeenAt"
+      ]
+    },
+    "RemoteCommand": {
+      "title": "Remote MDM Command",
+      "description": "Authorized server-to-device management command queued for real-time execution.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "Target device document ID."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Display label of target device."
+        },
+        "commandType": {
+          "type": "string",
+          "enum": ["SYNC_TELEMETRY", "NOTIFY", "RING", "LOCK", "UNLOCK", "REBOOT", "FACTORY_WIPE", "RELEASE_POLICY", "REVOKE_CERT", "UNENROLL"],
+          "description": "Command opcode to execute on the managed client."
+        },
+        "payloadMessage": {
+          "type": "string",
+          "description": "Optional notification text or reason string."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "EXECUTED", "FAILED", "REQUIRES_ADMIN"],
+          "description": "Execution status reported by the device client."
+        },
+        "resultNote": {
+          "type": "string",
+          "description": "Human-readable execution result or error note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "deviceId",
+        "deviceName",
+        "commandType",
+        "payloadMessage",
+        "status",
+        "resultNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "MDM Audit Log Entry",
+      "description": "Append-only operational audit trail for enrollments, commands, telemetry syncs, and policy releases.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "Associated device document ID or empty for account-level events."
+        },
+        "action": {
+          "type": "string",
+          "description": "Short action code or label."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["INFO", "SUCCESS", "WARNING", "CRITICAL"],
+          "description": "Event severity classification."
+        },
+        "details": {
+          "type": "string",
+          "description": "Concise human-readable event detail."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "deviceId",
+        "action",
+        "severity",
+        "details",
+        "createdAt"
+      ]
+    },
+    "GeoFenceZone": {
+      "title": "Geo-Fence Perimeter Zone",
+      "description": "Authorized geographic perimeter defining breach alerts or automatic locking rules.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable name for the perimeter zone."
+        },
+        "centerLat": {
+          "type": "number",
+          "description": "Center latitude of the zone (-90 to 90)."
+        },
+        "centerLng": {
+          "type": "number",
+          "description": "Center longitude of the zone (-180 to 180)."
+        },
+        "radiusMeters": {
+          "type": "integer",
+          "description": "Authorized perimeter radius in meters (50 to 50000)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this perimeter policy is actively enforced."
+        },
+        "actionOnExit": {
+          "type": "string",
+          "enum": ["ALERT_ONLY", "AUTO_LOCK", "NOTIFY_AND_LOCK"],
+          "description": "Action triggered when a targeted device exits the zone."
+        },
+        "targetDeviceIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Device IDs assigned to this zone (empty applies to all enrolled devices)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "centerLat",
+        "centerLng",
+        "radiusMeters",
+        "enabled",
+        "actionOnExit",
+        "targetDeviceIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceRecord" },
+      "description": "Enrolled devices owned by the authenticated user."
+    },
+    "/users/{userId}/commands/{commandId}": {
+      "schema": { "$ref": "#/entities/RemoteCommand" },
+      "description": "Remote command queue scoped to the authenticated user."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable operational audit logs scoped to the authenticated user."
+    },
+    "/users/{userId}/geofences/{zoneId}": {
+      "schema": { "$ref": "#/entities/GeoFenceZone" },
+      "description": "Geo-fence perimeter policies scoped to the authenticated user."
+    }
+  }
+}

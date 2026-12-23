@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">MeshMDM</string>
+    <string name="device_admin_label">MeshMDM Device Policy Agent</string>
+    <string name="device_admin_description">Enables authorized remote screen locking and verified MDM policy compliance for this device.</string>
+    <string name="notification_channel_name">MDM Remote Alerts</string>
+    <string name="notification_channel_desc">Delivers authorized alerts and remote management notices from your MeshMDM console.</string>
+    <string name="content_desc_hero_banner">MeshMDM network mesh security banner</string>
+    <string name="content_desc_app_logo">MeshMDM security shield emblem</string>
+    <string name="content_desc_enroll_art">Smartphone linked to secure MeshMDM cloud hub</string>
+    <string name="content_desc_telemetry_banner">Live hardware telemetry and wireless analytics visual</string>
+    <string name="content_desc_security_unenroll">Cryptographic shield and device certificate revocation visual</string>
+    <string name="content_desc_geofence_radar">Isometric city grid with glowing geo-fence perimeter dome</string>
+</resources>

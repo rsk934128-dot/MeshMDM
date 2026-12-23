@@ -1,0 +1,6 @@
+{
+  "name": "MeshMDM",
+  "description": "Mobile Device Management console and agent with real-time telemetry, remote commands, Device Admin policy tracking, and server-authorized unenrollment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
