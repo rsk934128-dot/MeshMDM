@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.EnhancedEncryption
+import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NoPhotography
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.auth.BiometricAvailability
 import com.example.data.DeviceRecord
 import com.example.data.GeoFenceZone
 import com.example.data.RemoteCommand
@@ -124,7 +126,11 @@ fun PoliciesScreen(
     onRequestLocationPermission: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onHeartbeatChanged: (Long) -> Unit,
-    onCopiedNotice: (String) -> Unit
+    onCopiedNotice: (String) -> Unit,
+    biometricAvailability: BiometricAvailability = BiometricAvailability.UNAVAILABLE,
+    biometricLockEnabled: Boolean = false,
+    onToggleBiometricLock: (Boolean) -> Unit = {},
+    onTestBiometricPrompt: () -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     val mesh = LocalMeshColors.current
@@ -420,6 +426,87 @@ fun PoliciesScreen(
                             .testTag("open_security_settings_button")
                     ) {
                         Text(strings.setScreenLockAction)
+                    }
+                }
+            )
+        }
+
+        // Fingerprint / Biometric App Lock Card
+        item {
+            val bioAvailable = biometricAvailability == BiometricAvailability.AVAILABLE
+            val bioBadgeLabel = when {
+                !bioAvailable && biometricAvailability == BiometricAvailability.NONE_ENROLLED ->
+                    strings.biometricNotEnrolledBadge
+                !bioAvailable -> strings.biometricUnavailableBadge
+                biometricLockEnabled -> strings.biometricEnabledBadge
+                else -> strings.biometricDisabledBadge
+            }
+            val bioAccent = when {
+                bioAvailable && biometricLockEnabled -> mesh.online
+                biometricAvailability == BiometricAvailability.NONE_ENROLLED -> mesh.warning
+                else -> MaterialTheme.colorScheme.primary
+            }
+            val bioContainer = when {
+                bioAvailable && biometricLockEnabled -> mesh.onlineContainer
+                biometricAvailability == BiometricAvailability.NONE_ENROLLED -> mesh.warningContainer
+                else -> MaterialTheme.colorScheme.surfaceVariant
+            }
+            val bioOnContainer = when {
+                bioAvailable && biometricLockEnabled -> mesh.onOnlineContainer
+                biometricAvailability == BiometricAvailability.NONE_ENROLLED -> mesh.onWarningContainer
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            ComplianceChecklistCard(
+                icon = Icons.Outlined.Fingerprint,
+                iconTint = bioAccent,
+                iconContainer = bioContainer,
+                title = strings.biometricCardTitle,
+                body = strings.biometricCardBody,
+                badgeLabel = bioBadgeLabel,
+                badgeContainer = bioContainer,
+                badgeContent = bioOnContainer,
+                badgeDot = bioAccent,
+                trailingControl = {
+                    Switch(
+                        checked = bioAvailable && biometricLockEnabled,
+                        onCheckedChange = onToggleBiometricLock,
+                        enabled = bioAvailable,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                            checkedTrackColor = mesh.online
+                        ),
+                        modifier = Modifier.testTag("biometric_lock_switch")
+                    )
+                },
+                footer = if (bioAvailable) {
+                    {
+                        OutlinedButton(
+                            onClick = onTestBiometricPrompt,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("test_biometric_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Fingerprint,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.biometricTestButton)
+                        }
+                    }
+                } else {
+                    {
+                        OutlinedButton(
+                            onClick = onOpenSecuritySettings,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("setup_biometric_button")
+                        ) {
+                            Text(strings.setScreenLockAction)
+                        }
                     }
                 }
             )

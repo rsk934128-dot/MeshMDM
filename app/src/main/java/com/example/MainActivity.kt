@@ -7,7 +7,8 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import androidx.activity.ComponentActivity
+import android.os.SystemClock
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MonitorHeart
@@ -82,6 +84,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.auth.BiometricAvailability
+import com.example.auth.BiometricLockManager
+import com.example.auth.findActivity
 import com.example.auth.signOutUser
 import com.example.data.DeviceRecord
 import com.example.data.MdmRepository
@@ -103,6 +108,7 @@ import com.example.ui.i18n.EnglishStrings
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.screens.AuditScreen
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.BiometricLockScreen
 import com.example.ui.screens.CommandsScreen
 import com.example.ui.screens.DeviceDetailSheet
 import com.example.ui.screens.FleetScreen
@@ -126,7 +132,7 @@ private enum class MdmTab(
     AUDIT(Icons.Filled.History, Icons.Outlined.History)
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -157,7 +163,24 @@ private fun MeshMdmRoot(
     language: AppLanguage,
     onToggleLanguage: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    var biometricAvailability by remember {
+        mutableStateOf(BiometricLockManager.checkAvailability(context))
+    }
+    var biometricLockEnabled by remember {
+        mutableStateOf(BiometricLockManager.isLockEnabled(context))
+    }
+    var isSessionUnlocked by remember {
+        val lockActive = BiometricLockManager.isLockEnabled(context) &&
+            BiometricLockManager.checkAvailability(context) == BiometricAvailability.AVAILABLE
+        mutableStateOf(!lockActive)
+    }
+    var backgroundedAtMs by remember { mutableStateOf(0L) }
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -167,19 +190,75 @@ private fun MeshMdmRoot(
         onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
+    DisposableEffect(lifecycleOwner, biometricLockEnabled) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    backgroundedAtMs = SystemClock.elapsedRealtime()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    val freshAvail = BiometricLockManager.checkAvailability(context)
+                    biometricAvailability = freshAvail
+                    val elapsed = if (backgroundedAtMs > 0L) {
+                        SystemClock.elapsedRealtime() - backgroundedAtMs
+                    } else 0L
+                    if (
+                        currentUser != null &&
+                        biometricLockEnabled &&
+                        freshAvail == BiometricAvailability.AVAILABLE &&
+                        elapsed > 15_000L
+                    ) {
+                        isSessionUnlocked = false
+                    }
+                    backgroundedAtMs = 0L
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val user = currentUser
     if (user == null) {
         AuthScreen(
             language = language,
             onToggleLanguage = onToggleLanguage,
-            onAuthSuccess = { currentUser = Firebase.auth.currentUser }
+            onAuthSuccess = {
+                currentUser = Firebase.auth.currentUser
+                // Grant immediate access right after interactive Google Sign-In
+                isSessionUnlocked = true
+            }
+        )
+    } else if (
+        biometricLockEnabled &&
+        biometricAvailability == BiometricAvailability.AVAILABLE &&
+        !isSessionUnlocked
+    ) {
+        BiometricLockScreen(
+            userEmail = user.email,
+            language = language,
+            onToggleLanguage = onToggleLanguage,
+            onUnlocked = { isSessionUnlocked = true },
+            onSignOut = {
+                signOutUser(credentialManager, scope) {
+                    isSessionUnlocked = false
+                }
+            }
         )
     } else {
         key(user.uid) {
             AuthenticatedMdmConsole(
                 currentUserId = user.uid,
                 language = language,
-                onToggleLanguage = onToggleLanguage
+                onToggleLanguage = onToggleLanguage,
+                biometricAvailability = biometricAvailability,
+                biometricLockEnabled = biometricLockEnabled,
+                onBiometricLockEnabledChange = { enabled ->
+                    BiometricLockManager.setLockEnabled(context, enabled)
+                    biometricLockEnabled = enabled
+                },
+                onLockWithBiometric = { isSessionUnlocked = false }
             )
         }
     }
@@ -190,7 +269,11 @@ private fun MeshMdmRoot(
 private fun AuthenticatedMdmConsole(
     currentUserId: String,
     language: AppLanguage,
-    onToggleLanguage: () -> Unit
+    onToggleLanguage: () -> Unit,
+    biometricAvailability: BiometricAvailability,
+    biometricLockEnabled: Boolean,
+    onBiometricLockEnabledChange: (Boolean) -> Unit,
+    onLockWithBiometric: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -446,6 +529,18 @@ private fun AuthenticatedMdmConsole(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
+                        if (biometricLockEnabled && biometricAvailability == BiometricAvailability.AVAILABLE) {
+                            IconButton(
+                                onClick = onLockWithBiometric,
+                                modifier = Modifier.testTag("lock_app_biometric_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Fingerprint,
+                                    contentDescription = strings.biometricLockNowDesc,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = {
                                 viewModel.stopLocatorAlert()
@@ -671,7 +766,54 @@ private fun AuthenticatedMdmConsole(
                                     }
                                 },
                                 onHeartbeatChanged = viewModel::updateHeartbeatInterval,
-                                onCopiedNotice = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                                onCopiedNotice = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+                                biometricAvailability = biometricAvailability,
+                                biometricLockEnabled = biometricLockEnabled,
+                                onToggleBiometricLock = { enable ->
+                                    val activity = context.findActivity() as? FragmentActivity
+                                    if (!enable) {
+                                        onBiometricLockEnabledChange(false)
+                                    } else if (biometricAvailability != BiometricAvailability.AVAILABLE) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(strings.biometricNotEnrolledMsg)
+                                        }
+                                    } else if (activity != null) {
+                                        BiometricLockManager.showPrompt(
+                                            activity = activity,
+                                            title = strings.biometricPromptTitle,
+                                            subtitle = strings.biometricPromptSubtitle,
+                                            negativeButtonText = strings.biometricPromptNegative,
+                                            onSuccess = {
+                                                onBiometricLockEnabledChange(true)
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar(strings.biometricEnableSuccess)
+                                                }
+                                            },
+                                            onError = { msg ->
+                                                scope.launch { snackbarHostState.showSnackbar(msg) }
+                                            }
+                                        )
+                                    }
+                                },
+                                onTestBiometricPrompt = {
+                                    val activity = context.findActivity() as? FragmentActivity
+                                    if (activity != null) {
+                                        BiometricLockManager.showPrompt(
+                                            activity = activity,
+                                            title = strings.biometricPromptTitle,
+                                            subtitle = strings.biometricPromptSubtitle,
+                                            negativeButtonText = strings.biometricPromptNegative,
+                                            onSuccess = {
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar("Fingerprint verified ✓")
+                                                }
+                                            },
+                                            onError = { msg ->
+                                                scope.launch { snackbarHostState.showSnackbar(msg) }
+                                            }
+                                        )
+                                    }
+                                }
                             )
                             MdmTab.AUDIT -> AuditScreen(
                                 auditLogsState = auditLogsState,

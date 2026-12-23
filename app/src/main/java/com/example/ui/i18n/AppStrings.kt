@@ -333,6 +333,30 @@ interface AppStrings {
     val copyFingerprintDesc: String
     val quickSelectDevice: String
     val adminRemovedOnWipeLabel: String
+    val signInCancelledHint: String
+    val signingFingerprintTitle: String
+    val signingFingerprintHint: String
+    val copySha1Button: String
+    val copySha256Button: String
+    val sha1MatchesBadge: String
+    val sha1MismatchBadge: String
+    val biometricLockTitle: String
+    val biometricLockSubtitle: String
+    val biometricUnlockButton: String
+    val biometricSwitchAccount: String
+    val biometricPromptTitle: String
+    val biometricPromptSubtitle: String
+    val biometricPromptNegative: String
+    val biometricCardTitle: String
+    val biometricCardBody: String
+    val biometricEnabledBadge: String
+    val biometricDisabledBadge: String
+    val biometricNotEnrolledBadge: String
+    val biometricUnavailableBadge: String
+    val biometricTestButton: String
+    val biometricLockNowDesc: String
+    val biometricEnableSuccess: String
+    val biometricNotEnrolledMsg: String
 }
 
 object EnglishStrings : AppStrings {
@@ -659,6 +683,30 @@ object EnglishStrings : AppStrings {
     override val copyFingerprintDesc = "Copy SHA-256 fingerprint"
     override val quickSelectDevice = "Select"
     override val adminRemovedOnWipeLabel = "Admins"
+    override val signInCancelledHint = "Sign-in was cancelled or rejected. If this keeps happening on a GitHub APK, verify the SHA-1 fingerprint below is added in Firebase Console."
+    override val signingFingerprintTitle = "App Signing Fingerprint"
+    override val signingFingerprintHint = "Add this APK's SHA-1 fingerprint in Firebase Console → Project Settings → Android App if Google Sign-In doesn't enter the app."
+    override val copySha1Button = "Copy SHA-1"
+    override val copySha256Button = "Copy SHA-256"
+    override val sha1MatchesBadge = "KEY MATCH"
+    override val sha1MismatchBadge = "CUSTOM KEY"
+    override val biometricLockTitle = "Fingerprint Lock Active"
+    override val biometricLockSubtitle = "Verify with your fingerprint or screen lock to open MeshMDM."
+    override val biometricUnlockButton = "Unlock with Fingerprint"
+    override val biometricSwitchAccount = "Sign out / Switch account"
+    override val biometricPromptTitle = "Unlock MeshMDM"
+    override val biometricPromptSubtitle = "Confirm your fingerprint or device credential"
+    override val biometricPromptNegative = "Cancel"
+    override val biometricCardTitle = "Fingerprint App Lock"
+    override val biometricCardBody = "Protects your signed-in MeshMDM console with Android BiometricPrompt (fingerprint / screen lock) on app launch and resume."
+    override val biometricEnabledBadge = "ON"
+    override val biometricDisabledBadge = "OFF"
+    override val biometricNotEnrolledBadge = "NOT SET UP"
+    override val biometricUnavailableBadge = "UNAVAILABLE"
+    override val biometricTestButton = "Verify Fingerprint"
+    override val biometricLockNowDesc = "Lock app with fingerprint"
+    override val biometricEnableSuccess = "Fingerprint lock enabled"
+    override val biometricNotEnrolledMsg = "Add a fingerprint or screen lock in Android Settings first."
 }
 
 object BengaliStrings : AppStrings {
@@ -985,6 +1033,30 @@ object BengaliStrings : AppStrings {
     override val copyFingerprintDesc = "SHA-256 ফিঙ্গারপ্রিন্ট কপি"
     override val quickSelectDevice = "নির্বাচন"
     override val adminRemovedOnWipeLabel = "অ্যাডমিন"
+    override val signInCancelledHint = "সাইন-ইন বাতিল বা প্রত্যাখ্যাত হয়েছে। GitHub থেকে তৈরি APK-তে বারবার এমন হলে নিচের SHA-1 ফিঙ্গারপ্রিন্ট Firebase Console-এ যুক্ত করুন।"
+    override val signingFingerprintTitle = "অ্যাপ সাইনিং ফিঙ্গারপ্রিন্ট"
+    override val signingFingerprintHint = "Google লগইন করে অ্যাপে প্রবেশ না করলে এই APK-এর SHA-1 ফিঙ্গারপ্রিন্ট Firebase Console → Project Settings → Android App-এ যুক্ত করুন।"
+    override val copySha1Button = "SHA-1 কপি"
+    override val copySha256Button = "SHA-256 কপি"
+    override val sha1MatchesBadge = "কী মিলেছে"
+    override val sha1MismatchBadge = "ভিন্ন কী"
+    override val biometricLockTitle = "ফিঙ্গারপ্রিন্ট লক সক্রিয়"
+    override val biometricLockSubtitle = "MeshMDM খুলতে আপনার ফিঙ্গারপ্রিন্ট বা স্ক্রিন লক যাচাই করুন।"
+    override val biometricUnlockButton = "ফিঙ্গারপ্রিন্ট দিয়ে আনলক"
+    override val biometricSwitchAccount = "সাইন আউট / অ্যাকাউন্ট বদলান"
+    override val biometricPromptTitle = "MeshMDM আনলক করুন"
+    override val biometricPromptSubtitle = "আপনার ফিঙ্গারপ্রিন্ট বা ডিভাইস লক নিশ্চিত করুন"
+    override val biometricPromptNegative = "বাতিল"
+    override val biometricCardTitle = "ফিঙ্গারপ্রিন্ট অ্যাপ লক"
+    override val biometricCardBody = "সাইন-ইন করার পর প্রতিবার অ্যাপ খুললে বা ফিরে এলে Android BiometricPrompt (ফিঙ্গারপ্রিন্ট / স্ক্রিন লক) দিয়ে কনসোল সুরক্ষিত রাখবে।"
+    override val biometricEnabledBadge = "চালু"
+    override val biometricDisabledBadge = "বন্ধ"
+    override val biometricNotEnrolledBadge = "সেট করা নেই"
+    override val biometricUnavailableBadge = "সাপোর্ট নেই"
+    override val biometricTestButton = "ফিঙ্গারপ্রিন্ট যাচাই করুন"
+    override val biometricLockNowDesc = "ফিঙ্গারপ্রিন্ট দিয়ে লক করুন"
+    override val biometricEnableSuccess = "ফিঙ্গারপ্রিন্ট লক চালু হয়েছে"
+    override val biometricNotEnrolledMsg = "প্রথমে ফোনের Settings থেকে ফিঙ্গারপ্রিন্ট বা স্ক্রিন লক সেট করুন।"
 }
 
 val LocalAppStrings = staticCompositionLocalOf<AppStrings> { EnglishStrings }

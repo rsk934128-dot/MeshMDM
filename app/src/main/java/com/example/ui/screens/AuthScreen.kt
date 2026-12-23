@@ -21,6 +21,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Security
@@ -31,6 +35,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,19 +53,25 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.auth.AppSignatureHelper
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.onGoogleSignInClicked
+import com.example.ui.components.StatusBadge
 import com.example.ui.i18n.AppLanguage
 import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.LocalMeshColors
 
 @Composable
@@ -73,10 +84,17 @@ fun AuthScreen(
     val scope = rememberCoroutineScope()
     val strings = LocalAppStrings.current
     val meshColors = LocalMeshColors.current
+    val clipboard = LocalClipboardManager.current
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val fingerprints = remember(context) { AppSignatureHelper.readSigningFingerprints(context) }
+    val matchesExpectedKey = remember(fingerprints) {
+        AppSignatureHelper.matchesExpectedDebugKey(fingerprints?.sha1)
+    }
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var showFingerprintDetails by remember { mutableStateOf(false) }
+    var copiedNotice by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -239,9 +257,16 @@ fun AuthScreen(
                             onAuthError = { msg ->
                                 isLoading = false
                                 errorMessage = msg
+                                showFingerprintDetails = true
                             },
-                            onAuthCancelled = {
+                            onAuthCancelled = { detail ->
                                 isLoading = false
+                                errorMessage = if (detail != null) {
+                                    "${strings.signInCancelledHint}\n($detail)"
+                                } else {
+                                    strings.signInCancelledHint
+                                }
+                                showFingerprintDetails = true
                             }
                         )
                     },
@@ -287,6 +312,145 @@ fun AuthScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 8.dp)
                 )
+
+                if (fingerprints != null) {
+                    Spacer(Modifier.height(14.dp))
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (matchesExpectedKey) meshColors.borderSubtle else meshColors.warning.copy(alpha = 0.5f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            TextButton(
+                                onClick = { showFingerprintDetails = !showFingerprintDetails },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp)
+                                    .testTag("toggle_sha1_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Fingerprint,
+                                    contentDescription = null,
+                                    tint = if (matchesExpectedKey) MaterialTheme.colorScheme.primary else meshColors.warning,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = strings.signingFingerprintTitle,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Start
+                                )
+                                StatusBadge(
+                                    label = if (matchesExpectedKey) strings.sha1MatchesBadge else strings.sha1MismatchBadge,
+                                    containerColor = if (matchesExpectedKey) meshColors.onlineContainer else meshColors.warningContainer,
+                                    contentColor = if (matchesExpectedKey) meshColors.onOnlineContainer else meshColors.onWarningContainer,
+                                    dotColor = if (matchesExpectedKey) meshColors.online else meshColors.warning
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = if (showFingerprintDetails) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+
+                            AnimatedVisibility(visible = showFingerprintDetails) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = strings.signingFingerprintHint,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = meshColors.surfaceDeep,
+                                        border = BorderStroke(1.dp, meshColors.borderSubtle),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = "SHA-1",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                text = fingerprints.sha1,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = JetBrainsMonoFamily,
+                                                    fontSize = 11.sp
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                clipboard.setText(AnnotatedString(fingerprints.sha1))
+                                                copiedNotice = "${strings.copiedSnackbar}: SHA-1"
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("copy_sha1_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.ContentCopy,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(strings.copySha1Button, maxLines = 1)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                clipboard.setText(AnnotatedString(fingerprints.sha256))
+                                                copiedNotice = "${strings.copiedSnackbar}: SHA-256"
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("copy_sha256_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.ContentCopy,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(strings.copySha256Button, maxLines = 1)
+                                        }
+                                    }
+                                    if (copiedNotice != null) {
+                                        Text(
+                                            text = copiedNotice.orEmpty(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = meshColors.online,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
                 Spacer(Modifier.height(16.dp))
             }
