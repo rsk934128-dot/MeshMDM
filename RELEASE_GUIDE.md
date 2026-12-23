@@ -25,6 +25,7 @@
 - `RELEASE_KEYSTORE_BASE64` — আপনার `.jks` কি-স্টোর ফাইলের base64 টেক্সট (`base64 -w 0 my-upload-key.jks`)
 - `STORE_PASSWORD` — কি-স্টোর পাসওয়ার্ড
 - `KEY_PASSWORD` — কি পাসওয়ার্ড
+- `GOOGLE_SERVICES_JSON_BASE64` *(Firebase ও Google Sign-In সক্রিয় রাখতে)* — AI Studio-এর `app/google-services.json` ফাইলের base64 টেক্সট (`base64 -w 0 app/google-services.json`)
 
 ---
 
@@ -33,4 +34,4 @@
 1. Sync this project to GitHub using the **GitHub** button in AI Studio.
 2. Push a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) or trigger **Actions → Build & Release Android APK → Run workflow** with an optional `release_tag`.
 3. Download the APK from **GitHub Releases** (for tags) or **Workflow Artifacts** (on pushes to `main`/`master`).
-4. Optional signed release APKs: add `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` in GitHub Repository **Settings → Secrets and variables → Actions** (using key alias `upload`). Without those secrets, the workflow safely decodes `debug.keystore.base64` and builds an installable debug APK preserving the Firebase/Google Sign-In fingerprint.
+4. Optional signed release APKs & Firebase config: add `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` (alias: `upload`) for release signing, and add `GOOGLE_SERVICES_JSON_BASE64` (base64-encoded `app/google-services.json`) to enable Firebase Auth & Firestore inside the GitHub-built APK. Without those secrets, the workflow still builds an installable debug APK using Gradle 9.3.1.
